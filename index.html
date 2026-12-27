@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="A modern, neon-accented Tic-Tac-Toe game featuring Two-Player mode, an unbeatable Minimax AI opponent with 3 difficulty levels, and Web Audio sound effects." />
+  <title>Neon Tic-Tac-Toe</title>
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23140718'/%3E%3Cpath d='M14 14L30 30M30 14L14 30' stroke='%23ff4d94' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='44' cy='44' r='9' fill='none' stroke='%23e879f9' stroke-width='5'/%3E%3C/svg%3E"
+  />
+  <link rel="stylesheet" href="style.css" />
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <!-- Ambient Background Layers -->
+  <div class="bg-atmosphere" aria-hidden="true">
+    <div class="bg-orb bg-orb-blue"></div>
+    <div class="bg-orb bg-orb-purple"></div>
+    <div class="bg-grid"></div>
+  </div>
+
+  <!-- Particle Celebration Canvas -->
+  <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <main class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar glass-panel">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <path d="M8 8L18 18M18 8L8 18" stroke="#ff4d94" stroke-width="3.5" stroke-linecap="round" />
+            <circle cx="28" cy="28" r="6" stroke="#e879f9" stroke-width="3.5" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Neon Tic-Tac-Toe</h1>
+          <span class="round-pill" id="round-badge">Round 1</span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        id="sound-toggle"
+        class="icon-pill-btn"
+        aria-pressed="true"
+        aria-label="Sound effects on. Click to mute."
+        title="Toggle sound effects"
+      >
+        <span class="sound-icon sound-icon-on" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+        </span>
+        <span class="sound-icon sound-icon-off" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </span>
+        <span id="sound-label" class="sound-label">Sound On</span>
+      </button>
+    </header>
+
+    <!-- Mode & AI Configuration Bar -->
+    <section class="settings-panel glass-panel" aria-label="Game Settings">
+      <div class="setting-group">
+        <span class="setting-caption" id="mode-caption">Mode</span>
+        <div class="segmented-control" role="group" aria-labelledby="mode-caption">
+          <button
+            type="button"
+            class="seg-btn is-active"
+            data-mode="pvp"
+            aria-pressed="true"
+          >
+            2 Players
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            data-mode="ai"
+            aria-pressed="false"
+          >
+            vs Computer
+          </button>
+        </div>
+      </div>
+
+      <div class="ai-settings" id="ai-settings" hidden>
+        <div class="setting-group">
+          <span class="setting-caption" id="difficulty-caption">AI Level</span>
+          <div class="segmented-control" role="group" aria-labelledby="difficulty-caption">
+            <button
+              type="button"
+              class="seg-btn"
+              data-difficulty="easy"
+              aria-pressed="false"
+            >
+              Easy
+            </button>
+            <button
+              type="button"
+              class="seg-btn is-active"
+              data-difficulty="medium"
+              aria-pressed="true"
+            >
+              Medium
+            </button>
+            <button
+              type="button"
+              class="seg-btn"
+              data-difficulty="hard"
+              aria-pressed="false"
+            >
+              Hard
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-caption" id="side-caption">Play As</span>
+          <div class="segmented-control side-control" role="group" aria-labelledby="side-caption">
+            <button
+              type="button"
+              class="seg-btn is-active"
+              data-side="X"
+              aria-pressed="true"
+              title="Play as X (moves first)"
+            >
+              X
+            </button>
+            <button
+              type="button"
+              class="seg-btn"
+              data-side="O"
+              aria-pressed="false"
+              title="Play as O (moves second)"
+            >
+              O
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scoreboard -->
+    <section class="scoreboard" aria-label="Scoreboard">
+      <article class="score-card glass-panel score-x is-turn" id="score-card-x">
+        <div class="score-header">
+          <span class="mini-mark mini-x" aria-hidden="true">X</span>
+          <span class="player-name" id="label-x">Player X</span>
+        </div>
+        <div class="score-value" id="score-x">0</div>
+      </article>
+
+      <article class="score-card glass-panel score-draw" id="score-card-draw">
+        <div class="score-header">
+          <span class="mini-mark mini-draw" aria-hidden="true">=</span>
+          <span class="player-name">Draws</span>
+        </div>
+        <div class="score-value" id="score-draw">0</div>
+      </article>
+
+      <article class="score-card glass-panel score-o" id="score-card-o">
+        <div class="score-header">
+          <span class="mini-mark mini-o" aria-hidden="true">O</span>
+          <span class="player-name" id="label-o">Player O</span>
+        </div>
+        <div class="score-value" id="score-o">0</div>
+      </article>
+    </section>
+
+    <!-- Live Turn / Result Banner -->
+    <section
+      class="status-banner glass-panel status-x"
+      id="status-banner"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      <span class="status-badge" id="status-badge" aria-hidden="true">X</span>
+      <span class="status-text" id="status-text">Player X's Turn</span>
+      <span class="thinking-dots" id="thinking-dots" hidden aria-hidden="true">
+        <span></span><span></span><span></span>
+      </span>
+    </section>
+
+    <!-- 3x3 Board Arena -->
+    <section class="board-stage" aria-label="Tic-Tac-Toe Board">
+      <div class="board-frame glass-panel turn-x" id="board-frame">
+        <div
+          class="board-grid"
+          id="board-grid"
+          role="grid"
+          aria-label="3 by 3 Tic-Tac-Toe grid"
+        >
+          <button type="button" class="cell" data-index="0" role="gridcell" aria-label="Row 1, Column 1, empty"></button>
+          <button type="button" class="cell" data-index="1" role="gridcell" aria-label="Row 1, Column 2, empty"></button>
+          <button type="button" class="cell" data-index="2" role="gridcell" aria-label="Row 1, Column 3, empty"></button>
+          <button type="button" class="cell" data-index="3" role="gridcell" aria-label="Row 2, Column 1, empty"></button>
+          <button type="button" class="cell" data-index="4" role="gridcell" aria-label="Row 2, Column 2, empty"></button>
+          <button type="button" class="cell" data-index="5" role="gridcell" aria-label="Row 2, Column 3, empty"></button>
+          <button type="button" class="cell" data-index="6" role="gridcell" aria-label="Row 3, Column 1, empty"></button>
+          <button type="button" class="cell" data-index="7" role="gridcell" aria-label="Row 3, Column 2, empty"></button>
+          <button type="button" class="cell" data-index="8" role="gridcell" aria-label="Row 3, Column 3, empty"></button>
+        </div>
+
+        <!-- Dynamic Neon Strike-Through Line -->
+        <svg class="win-line-svg" id="win-line-svg" aria-hidden="true">
+          <line id="win-line" x1="0" y1="0" x2="0" y2="0" />
+        </svg>
+
+        <!-- Smooth Game-Over Overlay -->
+        <div
+          class="gameover-overlay"
+          id="gameover-overlay"
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="overlay-title"
+          hidden
+        >
+          <div class="gameover-card glass-panel" id="gameover-card">
+            <div class="gameover-emblem" id="gameover-emblem" aria-hidden="true"></div>
+            <h2 class="gameover-title" id="overlay-title">Player X Wins!</h2>
+            <p class="gameover-subtitle" id="overlay-subtitle">Top Row Victory</p>
+            <div class="gameover-actions">
+              <button type="button" id="overlay-new-game" class="action-btn btn-primary">
+                New Game
+              </button>
+              <button type="button" id="overlay-inspect" class="action-btn btn-ghost">
+                View Board
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Control Actions -->
+    <footer class="controls-bar" aria-label="Game Controls">
+      <button
+        type="button"
+        id="btn-new-game"
+        class="action-btn btn-primary"
+        title="Start the next round while keeping scores"
+      >
+        New Game
+      </button>
+      <button
+        type="button"
+        id="btn-restart"
+        class="action-btn btn-secondary"
+        title="Restart the current round from an empty board"
+      >
+        Restart Game
+      </button>
+      <button
+        type="button"
+        id="btn-reset"
+        class="action-btn btn-danger"
+        title="Reset board and all scores back to zero"
+      >
+        Reset Game
+      </button>
+    </footer>
+  </main>
+</body>
+</html>
